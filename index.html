@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laboratorio de Compiladores | Mini-Pascal</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header class="academic-header">
+        <div class="title-container">
+            <h1>Análisis Léxico y Sintáctico</h1>
+            <p>Motor LL(1) Predictivo - Mini-Pascal</p>
+        </div>
+        <div class="header-actions">
+            <a href="https://drive.google.com/drive/folders/15RmRkWPmGMvZVFHgg3_AVuYcDJWLtdyg" target="_blank" class="btn-drive">
+                Documentación en Drive
+            </a>
+        </div>
+    </header>
+
+    <div class="app-layout">
+        
+        <aside class="side-navigation">
+            <div class="nav-section">MÓDULO DE TRABAJO</div>
+            <button class="nav-btn active" data-view="view-editor">Entorno de Ejecución</button>
+            <button class="nav-btn" data-view="view-grammar">Referencia y Gramática</button>
+            
+            <div class="nav-section">RESULTADOS DEL ANÁLISIS</div>
+            <button class="nav-btn" data-view="view-tokens">1. Flujo Léxico</button>
+            <button class="nav-btn" data-view="view-symbols">2. Memoria de Símbolos</button>
+            <button class="nav-btn" data-view="view-stack">3. Pila Analítica LL(1)</button>
+            <button class="nav-btn" data-view="view-tree">4. Árbol de Derivación</button>
+        </aside>
+
+        <main class="main-workspace">
+            
+            <div id="view-editor" class="view-panel active">
+                <div class="editor-layout">
+                    <div class="code-column">
+                        <div class="panel-heading">
+                            <h2>Entrada de Código Fuente</h2>
+                            <button id="btnEjecutar" class="btn-run">Ejecutar Compilador</button>
+                        </div>
+                        <textarea id="codigoEntrada" spellcheck="false" placeholder="Escriba o pegue el código Mini-Pascal aquí..."></textarea>
+                    </div>
+                    
+                    <div class="info-column">
+                        <div class="panel-heading"><h2>Snippets de Prueba</h2></div>
+                        <div class="instruction-box">
+                            <p>Copie un bloque de código y péguelo en el editor para analizar su estructura.</p>
+                        </div>
+                        <div class="snippet-card">
+                            <strong>1. Condicional Básico</strong>
+                            <pre><code>program miApp;
+begin
+  if edad >= 18 then
+    write("Mayor")
+end.</code></pre>
+                        </div>
+                        <div class="snippet-card">
+                            <strong>2. Iteración Aritmética</strong>
+                            <pre><code>program bucleZ;
+begin
+  while x <> 0 do
+    x := x - 1
+end.</code></pre>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="terminal-wrapper">
+                    <div class="terminal-header">Consola de Salida y Errores</div>
+                    <div id="consolaLog" class="terminal-content">
+                        <span class="log-neutral">El motor está a la espera de código...</span>
+                    </div>
+                </div>
+            </div>
+
+            <div id="view-grammar" class="view-panel">
+                <h2 class="view-title">Documentación Técnica del Lenguaje</h2>
+                
+                <div class="doc-grid">
+                    <div class="doc-card">
+                        <h3>1. Categorías Léxicas y Reglas (AFD)</h3>
+                        <table class="doc-table">
+                            <tr><th>Categoría</th><th>Expresión Regular</th></tr>
+                            <tr><td><strong>ident</strong></td><td><code>^[a-zA-Z]([a-zA-Z0-9_]+)?$</code></td></tr>
+                            <tr><td><strong>valorNum</strong></td><td><code>^[0-9]+$</code></td></tr>
+                            <tr><td><strong>mensaje</strong></td><td><code>^"[a-zA-Z0-9_ ]*"$</code></td></tr>
+                            <tr><td><strong>asignar</strong></td><td><code>^:=$</code></td></tr>
+                            <tr><td><strong>operRel</strong></td><td><code>^(&lt;|&lt;=|=|&gt;|&gt;=|&lt;&gt;)$</code></td></tr>
+                            <tr><td><strong>operArit</strong></td><td><code>^(\+|-|\*|/)$</code></td></tr>
+                            <tr><td><strong>simbAgrup</strong></td><td><code>^(\(|\))$</code></td></tr>
+                            <tr><td><strong>simbDelim</strong></td><td><code>^(;|\.)$</code></td></tr>
+                        </table>
+                    </div>
+
+                    <div class="doc-card">
+                        <h3>2. Gramática Libre de Contexto (BNF)</h3>
+                        <pre class="bnf-code">
+&lt;SISTEMA&gt; ::= program ident ; &lt;RUTINA&gt; .
+&lt;RUTINA&gt;  ::= begin &lt;CMDS&gt; end
+&lt;CMDS&gt;    ::= &lt;CMD&gt; &lt;CMDS'&gt;
+&lt;CMDS'&gt;   ::= ; &lt;CMD&gt; &lt;CMDS'&gt; | e
+&lt;CMD&gt;     ::= ident asignar &lt;EXP&gt; 
+            | while &lt;LOGICA&gt; do &lt;CMD&gt; 
+            | if &lt;LOGICA&gt; then &lt;CMD&gt; &lt;SINO'&gt; 
+            | write ( mensaje ) 
+            | &lt;RUTINA&gt;
+&lt;SINO'&gt;   ::= else &lt;CMD&gt; | e
+&lt;LOGICA&gt;  ::= &lt;EXP&gt; operRel &lt;EXP&gt;
+&lt;EXP&gt;     ::= &lt;TERM&gt; &lt;EXP'&gt;
+&lt;EXP'&gt;    ::= + &lt;TERM&gt; &lt;EXP'&gt; | - &lt;TERM&gt; &lt;EXP'&gt; | e
+&lt;TERM&gt;    ::= &lt;BASE&gt; &lt;TERM'&gt;
+&lt;TERM'&gt;   ::= * &lt;BASE&gt; &lt;TERM'&gt; | / &lt;BASE&gt; &lt;TERM'&gt; | e
+&lt;BASE&gt;    ::= ( &lt;EXP&gt; ) | ident | valorNum
+                        </pre>
+                    </div>
+                </div>
+            </div>
+
+            <div id="view-tokens" class="view-panel">
+                <h2 class="view-title">Análisis de Flujo Léxico</h2>
+                <div class="table-container">
+                    <table class="academic-table">
+                        <thead><tr><th>Línea</th><th>Lexema Consumido</th><th>Categoría Estándar</th><th>Token Resultante</th></tr></thead>
+                        <tbody id="tbodyTokens"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="view-symbols" class="view-panel">
+                <h2 class="view-title">Directorio de Referencias (Tabla de Símbolos)</h2>
+                <div class="table-container">
+                    <table class="academic-table">
+                        <thead><tr><th>Puntero Ref.</th><th>Identificador Único</th><th>Rastreo (Líneas)</th></tr></thead>
+                        <tbody id="tbodySimbolos"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="view-stack" class="view-panel">
+                <h2 class="view-title">Traza del Autómata de Pila LL(1)</h2>
+                <div class="table-container">
+                    <table class="academic-table table-monospace">
+                        <thead><tr><th style="text-align:right">Cuerpo de la Pila</th><th>Buffer de Entrada</th></tr></thead>
+                        <tbody id="tbodyPila"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="view-tree" class="view-panel">
+                <div class="tree-header">
+                    <h2 class="view-title">Árbol de Derivación Abstracto</h2>
+                    <button id="btnZoom" class="btn-zoom">Activar Zoom Completo</button>
+                </div>
+                <div class="tree-canvas">
+                    <ul id="treeContainer"></ul>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
